@@ -1,20 +1,42 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>My Universe</title>
-<style>
-  /* ===== RESET & NỀN ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
-  #app { position: fixed; inset: 0; }
-  canvas { display: block; }
 
-  /* chặn cuộn/kéo lề trên di động để chỉ tương tác với galaxy */
-  #app { touch-action: none; }
-</style>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Universe</title>
+  <style>
+    /* ===== RESET & NỀN ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* chặn cuộn/kéo lề trên di động để chỉ tương tác với galaxy */
+    #app {
+      touch-action: none;
+    }
+  </style>
 </head>
+
 <body>
   <div id="app"></div>
 
@@ -29,175 +51,176 @@
   </script>
 
   <script type="module">
-  // ============================================================
-  //  IMPORT
-  // ============================================================
-  import * as THREE from 'three';
-  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    // ============================================================
+    //  IMPORT
+    // ============================================================
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  // ============================================================
-  //  DANH SÁCH ẢNH  —  // THAY ẢNH THẬT VÀO ĐÂY
-  //  Chỉ cần dán link ảnh của bạn thay cho các URL bên dưới.
-  // ============================================================
-  const IMAGES = [
-    'https://picsum.photos/400/500?random=1',
-    'https://picsum.photos/400/500?random=2',
-    'https://picsum.photos/400/500?random=3',
-    'https://picsum.photos/400/500?random=4',
-    'https://picsum.photos/400/500?random=5',
-    'https://picsum.photos/400/500?random=6',
-    'https://picsum.photos/400/500?random=7',
-    'https://picsum.photos/400/500?random=8',
-    'https://picsum.photos/400/500?random=9',
-    'https://picsum.photos/400/500?random=10',
-    'https://picsum.photos/400/500?random=11',
-    'https://picsum.photos/400/500?random=12',
-  ];
+    // ============================================================
+    //  DANH SÁCH ẢNH  —  // THAY ẢNH THẬT VÀO ĐÂY
+    //  Chỉ cần dán link ảnh của bạn thay cho các URL bên dưới.
+    // ============================================================
+    const BASE = 'https://raw.githubusercontent.com/sillyphineass/my-universe/main/her/';
+    const IMAGES = [
+      BASE + '016f5a00746ff531ac7e.jpg',
+      BASE + '09bc45da6bb5eaebb3a4.jpg',
+      BASE + '0f6b0a6a2405a55bfc14.jpg',
+      BASE + '12b6fdb6d3d952870bc8.jpg',
+      BASE + '209791f2bf9d3ec3678c.jpg',
+      BASE + '20bf8d0f5a66db388277.jpg',
+      BASE + '22d4dfa1f1ce709029df.jpg',
+      BASE + '27ecc885e6ea67b43efb.jpg',
+      BASE + '3f03737d5d12dc4c8503.jpg',
+      BASE + '5465b4629a0d1b53421c.jpg',
+      BASE + '5d03b807-8c3b-46cd-8f38-e25f16d829a2.jpeg',
+      BASE + '6178497c6713e64dbf02.jpg',
+    ];
 
-  // ============================================================
-  //  BIẾN TOÀN CỤC
-  // ============================================================
-  let scene, camera, renderer, controls, composer, bloomPass;
-  let galaxyPoints, galaxyMaterial;      // dải ngân hà
-  let starField;                          // sao nền tĩnh
-  let nebula;                             // sương mù tím
-  const photoCards = [];                  // các khung ảnh
-  const clock = new THREE.Clock();
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  let hovered = null;
+    // ============================================================
+    //  BIẾN TOÀN CỤC
+    // ============================================================
+    let scene, camera, renderer, controls, composer, bloomPass;
+    let galaxyPoints, galaxyMaterial;      // dải ngân hà
+    let starField;                          // sao nền tĩnh
+    let nebula;                             // sương mù tím
+    const photoCards = [];                  // các khung ảnh
+    const clock = new THREE.Clock();
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hovered = null;
 
-  // ---- Hoạt cảnh zoom vào lúc mở ----
-  const intro = {
-    active: true,
-    duration: 6.5,                                  // thời gian zoom (giây)
-    startAt: 0,                                     // mốc thời gian bắt đầu (set khi animate chạy)
-    from: new THREE.Vector3(0, 34, 96),             // camera bắt đầu ở rất xa
-    to:   new THREE.Vector3(0, 7.5, 19),            // dừng lại: tâm xoáy rõ & phủ màn
-  };
-
-  // ---- Khung hình thích ứng: màn dọc (điện thoại) lùi camera xa hơn
-  //      để cả dải ngân hà vẫn phủ đẹp, không bị cắt hai bên. ----
-  function frameForScreen() {
-    const aspect = window.innerWidth / window.innerHeight;
-    // aspect < 1 = màn dọc; càng hẹp càng lùi xa (hệ số 1 -> ~1.8)
-    const f = aspect < 1
-      ? THREE.MathUtils.lerp(1, 1.8, Math.min(1, (1 - aspect) * 1.15))
-      : 1;
-    intro.from.set(0, 34 * f, 96 * f);
-    intro.to.set(0, 7.5 * f, 19 * f);
-    return f;
-  }
-
-  // ============================================================
-  //  TẠO TEXTURE HẠT TRÒN MỜ (soft glow point) BẰNG CANVAS
-  //  Dùng chung cho galaxy và sao nền để hạt tròn, mềm.
-  // ============================================================
-  function makeGlowTexture() {
-    const size = 128;
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
-    g.addColorStop(0.0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.2, 'rgba(255,255,255,0.85)');
-    g.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-    g.addColorStop(1.0, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-  const GLOW_TEXTURE = makeGlowTexture();
-
-  // ============================================================
-  //  1) TẠO DẢI NGÂN HÀ XOẮN ỐC (điểm nhấn chính)
-  //     - Particle system với shader tự viết để:
-  //       + gradient màu theo bán kính (lõi ấm -> tím -> hồng -> xanh tím)
-  //       + kích thước hạt ngẫu nhiên
-  //       + nhấp nháy (twinkle) nhẹ theo thời gian
-  // ============================================================
-  function createGalaxy() {
-    const PARAMS = {
-      count: 55000,        // số hạt (30k–60k)
-      arms: 3,             // số nhánh xoắn
-      radius: 22,          // bán kính galaxy
-      spin: 1.15,          // độ xoắn
-      randomness: 0.55,    // độ ngẫu nhiên (tự nhiên)
-      randomPow: 2.6,      // hạt tụ về gần nhánh
+    // ---- Hoạt cảnh zoom vào lúc mở ----
+    const intro = {
+      active: true,
+      duration: 6.5,                                  // thời gian zoom (giây)
+      startAt: 0,                                     // mốc thời gian bắt đầu (set khi animate chạy)
+      from: new THREE.Vector3(0, 34, 96),             // camera bắt đầu ở rất xa
+      to: new THREE.Vector3(0, 7.5, 19),            // dừng lại: tâm xoáy rõ & phủ màn
     };
 
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(PARAMS.count * 3);
-    const colors    = new Float32Array(PARAMS.count * 3);
-    const scales    = new Float32Array(PARAMS.count);        // kích thước riêng từng hạt
-    const seeds     = new Float32Array(PARAMS.count);        // pha nhấp nháy riêng
-
-    // Bảng màu gradient theo bán kính
-    const colInner = new THREE.Color('#fff3d6'); // lõi: trắng vàng ấm
-    const colMid   = new THREE.Color('#c86bff'); // tím
-    const colOuter = new THREE.Color('#ff5fc4'); // hồng magenta
-    const colEdge  = new THREE.Color('#5b7bff'); // rìa: xanh tím
-
-    for (let i = 0; i < PARAMS.count; i++) {
-      const i3 = i * 3;
-
-      // Bán kính: mật độ dày ở lõi, thưa dần ra ngoài (mũ để dồn vào trong)
-      const r = Math.pow(Math.random(), 1.7) * PARAMS.radius;
-
-      // Góc nhánh + độ xoắn tăng theo bán kính
-      const branch = (i % PARAMS.arms) / PARAMS.arms * Math.PI * 2;
-      const spinAngle = r * PARAMS.spin;
-
-      // Nhiễu ngẫu nhiên (giảm dần ra rìa cho nhánh rõ ở trong)
-      const rand = () => Math.pow(Math.random(), PARAMS.randomPow) * (Math.random() < 0.5 ? 1 : -1);
-      const spread = PARAMS.randomness * (r * 0.35 + 0.6);
-      const rx = rand() * spread;
-      const rz = rand() * spread;
-      const ry = rand() * spread * 0.35; // dẹt theo trục Y -> hình đĩa
-
-      positions[i3]     = Math.cos(branch + spinAngle) * r + rx;
-      positions[i3 + 1] = ry;
-      positions[i3 + 2] = Math.sin(branch + spinAngle) * r + rz;
-
-      // Màu theo bán kính chuẩn hoá
-      const t = r / PARAMS.radius;
-      const col = new THREE.Color();
-      if (t < 0.28) {
-        col.copy(colInner).lerp(colMid, t / 0.28);
-      } else if (t < 0.62) {
-        col.copy(colMid).lerp(colOuter, (t - 0.28) / 0.34);
-      } else {
-        col.copy(colOuter).lerp(colEdge, (t - 0.62) / 0.38);
-      }
-      // tăng sáng lõi
-      const boost = 1.0 + (1.0 - t) * 0.6;
-      colors[i3]     = col.r * boost;
-      colors[i3 + 1] = col.g * boost;
-      colors[i3 + 2] = col.b * boost;
-
-      scales[i] = Math.random() * 0.9 + 0.25;
-      seeds[i]  = Math.random() * Math.PI * 2;
+    // ---- Khung hình thích ứng: màn dọc (điện thoại) lùi camera xa hơn
+    //      để cả dải ngân hà vẫn phủ đẹp, không bị cắt hai bên. ----
+    function frameForScreen() {
+      const aspect = window.innerWidth / window.innerHeight;
+      // aspect < 1 = màn dọc; càng hẹp càng lùi xa (hệ số 1 -> ~1.8)
+      const f = aspect < 1
+        ? THREE.MathUtils.lerp(1, 1.8, Math.min(1, (1 - aspect) * 1.15))
+        : 1;
+      intro.from.set(0, 34 * f, 96 * f);
+      intro.to.set(0, 7.5 * f, 19 * f);
+      return f;
     }
 
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
-    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    // ============================================================
+    //  TẠO TEXTURE HẠT TRÒN MỜ (soft glow point) BẰNG CANVAS
+    //  Dùng chung cho galaxy và sao nền để hạt tròn, mềm.
+    // ============================================================
+    function makeGlowTexture() {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0.0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.2, 'rgba(255,255,255,0.85)');
+      g.addColorStop(0.45, 'rgba(255,255,255,0.35)');
+      g.addColorStop(1.0, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const GLOW_TEXTURE = makeGlowTexture();
 
-    // ShaderMaterial: hạt tròn mờ + twinkle + xa mờ dần
-    galaxyMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime:  { value: 0 },
-        uSize:  { value: 26.0 * renderer.getPixelRatio() },
-        uTexture: { value: GLOW_TEXTURE },
-      },
-      vertexShader: /* glsl */`
+    // ============================================================
+    //  1) TẠO DẢI NGÂN HÀ XOẮN ỐC (điểm nhấn chính)
+    //     - Particle system với shader tự viết để:
+    //       + gradient màu theo bán kính (lõi ấm -> tím -> hồng -> xanh tím)
+    //       + kích thước hạt ngẫu nhiên
+    //       + nhấp nháy (twinkle) nhẹ theo thời gian
+    // ============================================================
+    function createGalaxy() {
+      const PARAMS = {
+        count: 55000,        // số hạt (30k–60k)
+        arms: 3,             // số nhánh xoắn
+        radius: 22,          // bán kính galaxy
+        spin: 1.15,          // độ xoắn
+        randomness: 0.55,    // độ ngẫu nhiên (tự nhiên)
+        randomPow: 2.6,      // hạt tụ về gần nhánh
+      };
+
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(PARAMS.count * 3);
+      const colors = new Float32Array(PARAMS.count * 3);
+      const scales = new Float32Array(PARAMS.count);        // kích thước riêng từng hạt
+      const seeds = new Float32Array(PARAMS.count);        // pha nhấp nháy riêng
+
+      // Bảng màu gradient theo bán kính
+      const colInner = new THREE.Color('#fff3d6'); // lõi: trắng vàng ấm
+      const colMid = new THREE.Color('#c86bff'); // tím
+      const colOuter = new THREE.Color('#ff5fc4'); // hồng magenta
+      const colEdge = new THREE.Color('#5b7bff'); // rìa: xanh tím
+
+      for (let i = 0; i < PARAMS.count; i++) {
+        const i3 = i * 3;
+
+        // Bán kính: mật độ dày ở lõi, thưa dần ra ngoài (mũ để dồn vào trong)
+        const r = Math.pow(Math.random(), 1.7) * PARAMS.radius;
+
+        // Góc nhánh + độ xoắn tăng theo bán kính
+        const branch = (i % PARAMS.arms) / PARAMS.arms * Math.PI * 2;
+        const spinAngle = r * PARAMS.spin;
+
+        // Nhiễu ngẫu nhiên (giảm dần ra rìa cho nhánh rõ ở trong)
+        const rand = () => Math.pow(Math.random(), PARAMS.randomPow) * (Math.random() < 0.5 ? 1 : -1);
+        const spread = PARAMS.randomness * (r * 0.35 + 0.6);
+        const rx = rand() * spread;
+        const rz = rand() * spread;
+        const ry = rand() * spread * 0.35; // dẹt theo trục Y -> hình đĩa
+
+        positions[i3] = Math.cos(branch + spinAngle) * r + rx;
+        positions[i3 + 1] = ry;
+        positions[i3 + 2] = Math.sin(branch + spinAngle) * r + rz;
+
+        // Màu theo bán kính chuẩn hoá
+        const t = r / PARAMS.radius;
+        const col = new THREE.Color();
+        if (t < 0.28) {
+          col.copy(colInner).lerp(colMid, t / 0.28);
+        } else if (t < 0.62) {
+          col.copy(colMid).lerp(colOuter, (t - 0.28) / 0.34);
+        } else {
+          col.copy(colOuter).lerp(colEdge, (t - 0.62) / 0.38);
+        }
+        // tăng sáng lõi
+        const boost = 1.0 + (1.0 - t) * 0.6;
+        colors[i3] = col.r * boost;
+        colors[i3 + 1] = col.g * boost;
+        colors[i3 + 2] = col.b * boost;
+
+        scales[i] = Math.random() * 0.9 + 0.25;
+        seeds[i] = Math.random() * Math.PI * 2;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
+      geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+
+      // ShaderMaterial: hạt tròn mờ + twinkle + xa mờ dần
+      galaxyMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uSize: { value: 26.0 * renderer.getPixelRatio() },
+          uTexture: { value: GLOW_TEXTURE },
+        },
+        vertexShader: /* glsl */`
         uniform float uTime;
         uniform float uSize;
         attribute float aScale;
@@ -215,7 +238,7 @@
           gl_PointSize = uSize * aScale * tw * (1.0 / -mv.z);
         }
       `,
-      fragmentShader: /* glsl */`
+        fragmentShader: /* glsl */`
         uniform sampler2D uTexture;
         varying vec3 vColor;
         varying float vTwinkle;
@@ -224,328 +247,329 @@
           gl_FragColor = vec4(vColor * vTwinkle, tex.a);
         }
       `,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexColors: true,
-    });
-
-    galaxyPoints = new THREE.Points(geometry, galaxyMaterial);
-    scene.add(galaxyPoints);
-  }
-
-  // ============================================================
-  //  2) TẠO STARFIELD NỀN (vài nghìn sao tĩnh rải khắp không gian)
-  // ============================================================
-  function createStars() {
-    const count = 3500;
-    const geo = new THREE.BufferGeometry();
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const base = new THREE.Color();
-
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3;
-      // rải trong khối cầu lớn quanh scene
-      const r = 60 + Math.random() * 140;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      pos[i3]     = r * Math.sin(phi) * Math.cos(theta);
-      pos[i3 + 1] = r * Math.cos(phi) * 0.7;
-      pos[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-      // sao đa số trắng, xen chút tím/hồng
-      const h = Math.random();
-      if (h < 0.7) base.setHSL(0, 0, 0.75 + Math.random() * 0.25);
-      else base.setHSL(0.72 + Math.random() * 0.12, 0.6, 0.7);
-      col[i3] = base.r; col[i3 + 1] = base.g; col[i3 + 2] = base.b;
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-
-    const mat = new THREE.PointsMaterial({
-      size: 0.7,
-      map: GLOW_TEXTURE,
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
-    });
-    starField = new THREE.Points(geo, mat);
-    scene.add(starField);
-  }
-
-  // ============================================================
-  //  Lớp NEBULA / sương mù tím mờ phía sau (tạo chiều sâu)
-  //  Dùng vài sprite lớn mờ với texture glow.
-  // ============================================================
-  function createNebula() {
-    nebula = new THREE.Group();
-    const colors = ['#7b2fbf', '#c23ba0', '#3f2f9f', '#8a2be2'];
-    for (let i = 0; i < 14; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: GLOW_TEXTURE,
-        color: new THREE.Color(colors[i % colors.length]),
         transparent: true,
-        opacity: 0.10 + Math.random() * 0.08,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
+        vertexColors: true,
       });
-      const s = new THREE.Sprite(mat);
-      const scale = 30 + Math.random() * 45;
-      s.scale.set(scale, scale, 1);
-      s.position.set(
-        (Math.random() - 0.5) * 70,
-        (Math.random() - 0.5) * 26,
-        (Math.random() - 0.5) * 70 - 12
-      );
-      nebula.add(s);
+
+      galaxyPoints = new THREE.Points(geometry, galaxyMaterial);
+      scene.add(galaxyPoints);
     }
-    scene.add(nebula);
-  }
 
-  // ============================================================
-  //  3) TẠO KHUNG ẢNH TRÔI TRONG VŨ TRỤ
-  //     - PlaneGeometry + texture ảnh
-  //     - viền phát sáng tím/trắng (plane phía sau, lớn hơn, glow)
-  //     - float bồng bềnh + xoay nhẹ, lệch pha nhau
-  //     - billboard mềm hướng về camera
-  // ============================================================
-  function createPhotoCards(loadingManager) {
-    const loader = new THREE.TextureLoader(loadingManager);
+    // ============================================================
+    //  2) TẠO STARFIELD NỀN (vài nghìn sao tĩnh rải khắp không gian)
+    // ============================================================
+    function createStars() {
+      const count = 3500;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const base = new THREE.Color();
 
-    IMAGES.forEach((url, idx) => {
-      // vị trí rải quanh galaxy, độ sâu khác nhau
-      const angle = (idx / IMAGES.length) * Math.PI * 2 + Math.random() * 0.4;
-      const dist = 10 + Math.random() * 12;
-      const px = Math.cos(angle) * dist;
-      const pz = Math.sin(angle) * dist;
-      const py = (Math.random() - 0.5) * 12;
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        // rải trong khối cầu lớn quanh scene
+        const r = 60 + Math.random() * 140;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i3 + 1] = r * Math.cos(phi) * 0.7;
+        pos[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
-      const group = new THREE.Group();
-      group.position.set(px, py, pz);
+        // sao đa số trắng, xen chút tím/hồng
+        const h = Math.random();
+        if (h < 0.7) base.setHSL(0, 0, 0.75 + Math.random() * 0.25);
+        else base.setHSL(0.72 + Math.random() * 0.12, 0.6, 0.7);
+        col[i3] = base.r; col[i3 + 1] = base.g; col[i3 + 2] = base.b;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 
-      // --- Viền phát sáng (glow border) ---
-      const borderW = 3.2, borderH = 3.9;
-      const borderMat = new THREE.MeshBasicMaterial({
+      const mat = new THREE.PointsMaterial({
+        size: 0.7,
         map: GLOW_TEXTURE,
-        color: new THREE.Color(idx % 2 ? '#ff8fe0' : '#c39bff'),
+        vertexColors: true,
         transparent: true,
-        opacity: 0.0,               // sáng lên khi ảnh load & khi hover
         depthWrite: false,
         blending: THREE.AdditiveBlending,
+        sizeAttenuation: true,
       });
-      const border = new THREE.Mesh(new THREE.PlaneGeometry(borderW, borderH), borderMat);
-      border.position.z = -0.05;
-      group.add(border);
+      starField = new THREE.Points(geo, mat);
+      scene.add(starField);
+    }
 
-      // --- Khung nền mảnh (viền cứng bo quanh ảnh) ---
-      const frameMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
-      const frame = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 3.35), frameMat);
-      frame.position.z = -0.02;
-      group.add(frame);
+    // ============================================================
+    //  Lớp NEBULA / sương mù tím mờ phía sau (tạo chiều sâu)
+    //  Dùng vài sprite lớn mờ với texture glow.
+    // ============================================================
+    function createNebula() {
+      nebula = new THREE.Group();
+      const colors = ['#7b2fbf', '#c23ba0', '#3f2f9f', '#8a2be2'];
+      for (let i = 0; i < 14; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: GLOW_TEXTURE,
+          color: new THREE.Color(colors[i % colors.length]),
+          transparent: true,
+          opacity: 0.10 + Math.random() * 0.08,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const s = new THREE.Sprite(mat);
+        const scale = 30 + Math.random() * 45;
+        s.scale.set(scale, scale, 1);
+        s.position.set(
+          (Math.random() - 0.5) * 70,
+          (Math.random() - 0.5) * 26,
+          (Math.random() - 0.5) * 70 - 12
+        );
+        nebula.add(s);
+      }
+      scene.add(nebula);
+    }
 
-      // --- Mặt ảnh ---
-      const imgMat = new THREE.MeshBasicMaterial({ color: 0x222233, transparent: true });
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 3.2), imgMat);
-      group.add(plane);
+    // ============================================================
+    //  3) TẠO KHUNG ẢNH TRÔI TRONG VŨ TRỤ
+    //     - PlaneGeometry + texture ảnh
+    //     - viền phát sáng tím/trắng (plane phía sau, lớn hơn, glow)
+    //     - float bồng bềnh + xoay nhẹ, lệch pha nhau
+    //     - billboard mềm hướng về camera
+    // ============================================================
+    function createPhotoCards(loadingManager) {
+      const loader = new THREE.TextureLoader(loadingManager);
 
-      // tải texture ảnh
-      loader.load(
-        url,
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          imgMat.map = tex;
-          // Giảm độ sáng ảnh (dưới 1.0) để bloom không làm chói, nhìn rõ nội dung
-          imgMat.color.set(0x9a9aa0);
-          imgMat.needsUpdate = true;
-        },
-        undefined,
-        () => { /* lỗi tải: giữ nền xám */ }
+      IMAGES.forEach((url, idx) => {
+        // vị trí rải quanh galaxy, độ sâu khác nhau
+        const angle = (idx / IMAGES.length) * Math.PI * 2 + Math.random() * 0.4;
+        const dist = 10 + Math.random() * 12;
+        const px = Math.cos(angle) * dist;
+        const pz = Math.sin(angle) * dist;
+        const py = (Math.random() - 0.5) * 12;
+
+        const group = new THREE.Group();
+        group.position.set(px, py, pz);
+
+        // --- Viền phát sáng (glow border) ---
+        const borderW = 3.2, borderH = 3.9;
+        const borderMat = new THREE.MeshBasicMaterial({
+          map: GLOW_TEXTURE,
+          color: new THREE.Color(idx % 2 ? '#ff8fe0' : '#c39bff'),
+          transparent: true,
+          opacity: 0.0,               // sáng lên khi ảnh load & khi hover
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const border = new THREE.Mesh(new THREE.PlaneGeometry(borderW, borderH), borderMat);
+        border.position.z = -0.05;
+        group.add(border);
+
+        // --- Khung nền mảnh (viền cứng bo quanh ảnh) ---
+        const frameMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        const frame = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 3.35), frameMat);
+        frame.position.z = -0.02;
+        group.add(frame);
+
+        // --- Mặt ảnh ---
+        const imgMat = new THREE.MeshBasicMaterial({ color: 0x222233, transparent: true });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 3.2), imgMat);
+        group.add(plane);
+
+        // tải texture ảnh
+        loader.load(
+          url,
+          (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            imgMat.map = tex;
+            // Giảm độ sáng ảnh (dưới 1.0) để bloom không làm chói, nhìn rõ nội dung
+            imgMat.color.set(0x9a9aa0);
+            imgMat.needsUpdate = true;
+          },
+          undefined,
+          () => { /* lỗi tải: giữ nền xám */ }
+        );
+
+        scene.add(group);
+        photoCards.push({
+          group, plane, border, borderMat, frame,
+          // tham số float riêng (lệch pha)
+          phase: Math.random() * Math.PI * 2,
+          floatAmp: 0.5 + Math.random() * 0.7,
+          floatSpeed: 0.3 + Math.random() * 0.4,
+          rotAmp: 0.12 + Math.random() * 0.12,
+          baseY: py,
+          glow: 0,          // mức glow hiện tại (cho hover)
+          targetGlow: 0.18, // glow nền mặc định (nhẹ để không chói ảnh)
+        });
+      });
+    }
+
+    // ============================================================
+    //  4) ĐIỀU KHIỂN CAMERA (OrbitControls)
+    // ============================================================
+    function initControls() {
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;          // quán tính mượt
+      controls.dampingFactor = 0.06;
+      controls.enablePan = false;             // không kéo lệch tâm
+      controls.minDistance = 8;               // không lọt vào trong
+      controls.maxDistance = 70;              // không bay quá xa
+      controls.autoRotate = true;             // tự xoay khi thả tay
+      controls.autoRotateSpeed = 0.45;
+      controls.rotateSpeed = 0.55;
+      controls.zoomSpeed = 0.9;
+      controls.target.set(0, 0, 0);
+      // giới hạn góc dọc để không nhìn từ đúng cực (đẹp hơn)
+      controls.minPolarAngle = Math.PI * 0.15;
+      controls.maxPolarAngle = Math.PI * 0.85;
+      controls.enabled = false;   // khoá điều khiển trong lúc zoom mở màn
+    }
+
+    // ============================================================
+    //  POST-PROCESSING: Bloom (glow lung linh)
+    // ============================================================
+    function initPostFX() {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.85,  // strength
+        0.55,  // radius
+        0.32   // threshold: nâng cao để chỉ lõi galaxy phát sáng, ảnh không bị chói mất chi tiết
       );
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    }
 
-      scene.add(group);
-      photoCards.push({
-        group, plane, border, borderMat, frame,
-        // tham số float riêng (lệch pha)
-        phase: Math.random() * Math.PI * 2,
-        floatAmp: 0.5 + Math.random() * 0.7,
-        floatSpeed: 0.3 + Math.random() * 0.4,
-        rotAmp: 0.12 + Math.random() * 0.12,
-        baseY: py,
-        glow: 0,          // mức glow hiện tại (cho hover)
-        targetGlow: 0.18, // glow nền mặc định (nhẹ để không chói ảnh)
+    // ============================================================
+    //  HOVER ảnh (raycast) -> làm sáng khung
+    // ============================================================
+    function onPointerMove(e) {
+      const x = e.touches ? e.touches[0].clientX : e.clientX;
+      const y = e.touches ? e.touches[0].clientY : e.clientY;
+      pointer.x = (x / window.innerWidth) * 2 - 1;
+      pointer.y = -(y / window.innerHeight) * 2 + 1;
+    }
+    function updateHover() {
+      raycaster.setFromCamera(pointer, camera);
+      const meshes = photoCards.map(c => c.plane);
+      const hits = raycaster.intersectObjects(meshes, false);
+      const hit = hits.length ? hits[0].object : null;
+      hovered = hit;
+      photoCards.forEach(c => {
+        c.targetGlow = (c.plane === hit) ? 0.6 : 0.18;
+        const s = (c.plane === hit) ? 1.12 : 1.0;
+        // scale mượt tới mục tiêu
+        c.group.scale.lerp(new THREE.Vector3(s, s, s), 0.15);
       });
-    });
-  }
-
-  // ============================================================
-  //  4) ĐIỀU KHIỂN CAMERA (OrbitControls)
-  // ============================================================
-  function initControls() {
-    controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;          // quán tính mượt
-    controls.dampingFactor = 0.06;
-    controls.enablePan = false;             // không kéo lệch tâm
-    controls.minDistance = 8;               // không lọt vào trong
-    controls.maxDistance = 70;              // không bay quá xa
-    controls.autoRotate = true;             // tự xoay khi thả tay
-    controls.autoRotateSpeed = 0.45;
-    controls.rotateSpeed = 0.55;
-    controls.zoomSpeed = 0.9;
-    controls.target.set(0, 0, 0);
-    // giới hạn góc dọc để không nhìn từ đúng cực (đẹp hơn)
-    controls.minPolarAngle = Math.PI * 0.15;
-    controls.maxPolarAngle = Math.PI * 0.85;
-    controls.enabled = false;   // khoá điều khiển trong lúc zoom mở màn
-  }
-
-  // ============================================================
-  //  POST-PROCESSING: Bloom (glow lung linh)
-  // ============================================================
-  function initPostFX() {
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-
-    bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.85,  // strength
-      0.55,  // radius
-      0.32   // threshold: nâng cao để chỉ lõi galaxy phát sáng, ảnh không bị chói mất chi tiết
-    );
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-  }
-
-  // ============================================================
-  //  HOVER ảnh (raycast) -> làm sáng khung
-  // ============================================================
-  function onPointerMove(e) {
-    const x = e.touches ? e.touches[0].clientX : e.clientX;
-    const y = e.touches ? e.touches[0].clientY : e.clientY;
-    pointer.x = (x / window.innerWidth) * 2 - 1;
-    pointer.y = -(y / window.innerHeight) * 2 + 1;
-  }
-  function updateHover() {
-    raycaster.setFromCamera(pointer, camera);
-    const meshes = photoCards.map(c => c.plane);
-    const hits = raycaster.intersectObjects(meshes, false);
-    const hit = hits.length ? hits[0].object : null;
-    hovered = hit;
-    photoCards.forEach(c => {
-      c.targetGlow = (c.plane === hit) ? 0.6 : 0.18;
-      const s = (c.plane === hit) ? 1.12 : 1.0;
-      // scale mượt tới mục tiêu
-      c.group.scale.lerp(new THREE.Vector3(s, s, s), 0.15);
-    });
-  }
-
-  // ============================================================
-  //  KHỞI TẠO CHÍNH
-  // ============================================================
-  function init() {
-    // Scene + fog nhẹ (hạt xa mờ dần)
-    scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x05010a, 0.0075);
-
-    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
-    frameForScreen();                   // tính khung hình theo tỉ lệ màn (dọc/ngang)
-    camera.position.copy(intro.from);   // bắt đầu ở xa để zoom vào
-
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // giới hạn để giữ fps
-    renderer.setClearColor(0x000000, 1);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    document.getElementById('app').appendChild(renderer.domElement);
-
-    // Quản lý tải texture ảnh (khung ảnh tự hiện khi tải xong)
-    const manager = new THREE.LoadingManager();
-
-    // Dựng cảnh
-    createGalaxy();
-    createStars();
-    createNebula();
-    createPhotoCards(manager);
-    initControls();
-    initPostFX();
-
-    // Sự kiện
-    window.addEventListener('resize', onResize);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
-
-    animate();
-  }
-
-  // ============================================================
-  //  RESIZE (responsive)
-  // ============================================================
-  function onResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    if (galaxyMaterial) galaxyMaterial.uniforms.uSize.value = 26.0 * renderer.getPixelRatio();
-
-    // Tính lại khung hình theo tỉ lệ mới (xoay ngang/dọc điện thoại)
-    frameForScreen();
-    // Nếu chưa tương tác (đang/đã intro nhưng người dùng chưa động vào) -> giữ khung phủ đẹp
-    if (intro.active) {
-      camera.position.copy(intro.from);
-    }
-  }
-
-  // ============================================================
-  //  5) VÒNG LẶP ANIMATE
-  // ============================================================
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-
-    // --- Hoạt cảnh zoom vào lúc mở màn ---
-    if (intro.active) {
-      if (intro.startAt === 0) intro.startAt = t;         // ghi mốc bắt đầu ở frame đầu
-      let p = (t - intro.startAt) / intro.duration;       // tiến độ 0 -> 1
-      if (p >= 1) { p = 1; intro.active = false; controls.enabled = true; } // xong: trao quyền điều khiển
-      // Ease-in-out mượt (chậm đầu, chậm cuối)
-      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      camera.position.lerpVectors(intro.from, intro.to, e);
-      camera.lookAt(0, 0, 0);
     }
 
-    // Galaxy tự xoay chậm quanh trục Y
-    if (galaxyPoints) {
-      galaxyPoints.rotation.y = t * 0.06;
-      galaxyMaterial.uniforms.uTime.value = t;
+    // ============================================================
+    //  KHỞI TẠO CHÍNH
+    // ============================================================
+    function init() {
+      // Scene + fog nhẹ (hạt xa mờ dần)
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x05010a, 0.0075);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+      frameForScreen();                   // tính khung hình theo tỉ lệ màn (dọc/ngang)
+      camera.position.copy(intro.from);   // bắt đầu ở xa để zoom vào
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // giới hạn để giữ fps
+      renderer.setClearColor(0x000000, 1);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      document.getElementById('app').appendChild(renderer.domElement);
+
+      // Quản lý tải texture ảnh (khung ảnh tự hiện khi tải xong)
+      const manager = new THREE.LoadingManager();
+
+      // Dựng cảnh
+      createGalaxy();
+      createStars();
+      createNebula();
+      createPhotoCards(manager);
+      initControls();
+      initPostFX();
+
+      // Sự kiện
+      window.addEventListener('resize', onResize);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('touchmove', onPointerMove, { passive: true });
+
+      animate();
     }
-    // Nebula & sao xoay rất chậm cho sống động
-    if (nebula) nebula.rotation.y = t * 0.01;
-    if (starField) starField.rotation.y = -t * 0.008;
 
-    // Khung ảnh: float bồng bềnh + billboard mềm + xoay nhẹ
-    photoCards.forEach((c) => {
-      const y = c.baseY + Math.sin(t * c.floatSpeed + c.phase) * c.floatAmp;
-      c.group.position.y = y;
+    // ============================================================
+    //  RESIZE (responsive)
+    // ============================================================
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      if (galaxyMaterial) galaxyMaterial.uniforms.uSize.value = 26.0 * renderer.getPixelRatio();
 
-      // billboard mềm: hướng về camera nhưng thêm nghiêng nhẹ tự nhiên
-      c.group.lookAt(camera.position);
-      c.group.rotation.z += Math.sin(t * 0.5 + c.phase) * c.rotAmp * 0.02;
+      // Tính lại khung hình theo tỉ lệ mới (xoay ngang/dọc điện thoại)
+      frameForScreen();
+      // Nếu chưa tương tác (đang/đã intro nhưng người dùng chưa động vào) -> giữ khung phủ đẹp
+      if (intro.active) {
+        camera.position.copy(intro.from);
+      }
+    }
 
-      // glow tiến dần tới mục tiêu (hover / mặc định)
-      c.glow += (c.targetGlow - c.glow) * 0.08;
-      c.borderMat.opacity = c.glow * 0.55;
-    });
+    // ============================================================
+    //  5) VÒNG LẶP ANIMATE
+    // ============================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
 
-    updateHover();
-    if (!intro.active) controls.update();   // damping + autoRotate (chỉ sau khi zoom xong)
-    composer.render();       // render qua bloom
-  }
+      // --- Hoạt cảnh zoom vào lúc mở màn ---
+      if (intro.active) {
+        if (intro.startAt === 0) intro.startAt = t;         // ghi mốc bắt đầu ở frame đầu
+        let p = (t - intro.startAt) / intro.duration;       // tiến độ 0 -> 1
+        if (p >= 1) { p = 1; intro.active = false; controls.enabled = true; } // xong: trao quyền điều khiển
+        // Ease-in-out mượt (chậm đầu, chậm cuối)
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        camera.position.lerpVectors(intro.from, intro.to, e);
+        camera.lookAt(0, 0, 0);
+      }
 
-  // Chạy
-  init();
+      // Galaxy tự xoay chậm quanh trục Y
+      if (galaxyPoints) {
+        galaxyPoints.rotation.y = t * 0.06;
+        galaxyMaterial.uniforms.uTime.value = t;
+      }
+      // Nebula & sao xoay rất chậm cho sống động
+      if (nebula) nebula.rotation.y = t * 0.01;
+      if (starField) starField.rotation.y = -t * 0.008;
+
+      // Khung ảnh: float bồng bềnh + billboard mềm + xoay nhẹ
+      photoCards.forEach((c) => {
+        const y = c.baseY + Math.sin(t * c.floatSpeed + c.phase) * c.floatAmp;
+        c.group.position.y = y;
+
+        // billboard mềm: hướng về camera nhưng thêm nghiêng nhẹ tự nhiên
+        c.group.lookAt(camera.position);
+        c.group.rotation.z += Math.sin(t * 0.5 + c.phase) * c.rotAmp * 0.02;
+
+        // glow tiến dần tới mục tiêu (hover / mặc định)
+        c.glow += (c.targetGlow - c.glow) * 0.08;
+        c.borderMat.opacity = c.glow * 0.55;
+      });
+
+      updateHover();
+      if (!intro.active) controls.update();   // damping + autoRotate (chỉ sau khi zoom xong)
+      composer.render();       // render qua bloom
+    }
+
+    // Chạy
+    init();
   </script>
 </body>
+
 </html>
